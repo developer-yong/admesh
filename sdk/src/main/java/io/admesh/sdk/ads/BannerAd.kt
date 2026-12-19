@@ -12,6 +12,8 @@ import io.admesh.sdk.mediation.errorOrNull
 class BannerAd(private val placementId: String) {
     private var loaded: BannerLoadedAd? = null
     private var listener: BannerAdListener? = null
+    private var loading = false
+    private var showing = false
 
     val isReady: Boolean
         get() = loaded != null
@@ -25,8 +27,11 @@ class BannerAd(private val placementId: String) {
             listener.onAdFailed(AdError.notInitialized())
             return
         }
-        destroy()
+        if (loading) return
+        loading = true
+        destroyLoaded()
         AdMesh.engine.load(placementId, AdFormat.BANNER) { result ->
+            loading = false
             val ad = result.getOrNull() as? BannerLoadedAd
             if (ad != null) {
                 loaded = ad
@@ -44,10 +49,16 @@ class BannerAd(private val placementId: String) {
             current?.onAdShowFailed(AdError.notReady())
             return
         }
+        val placement = AdMesh.placement(placementId)
+        if (placement != null && !AdMesh.engine.canShow(placement)) {
+            current?.onAdShowFailed(AdError(AdError.FREQUENCY_CAPPED, "Placement $placementId is frequency capped"))
+            return
+        }
+        showing = true
         container.removeAllViews()
         ad.attach(container, object : ShowCallback {
             override fun onShown() {
-                AdMesh.placement(placementId)?.let { AdMesh.engine.recordShow(it) }
+                placement?.let { AdMesh.engine.recordShow(it) }
                 MainThread.post { current?.onAdShown() }
             }
 
@@ -56,16 +67,24 @@ class BannerAd(private val placementId: String) {
             }
 
             override fun onClosed() {
+                showing = false
                 MainThread.post { current?.onAdClosed() }
             }
 
             override fun onShowFailed(message: String) {
+                showing = false
                 MainThread.post { current?.onAdShowFailed(AdError(AdError.SHOW_FAILED, message, ad.network)) }
             }
         })
     }
 
     fun destroy() {
+        destroyLoaded()
+        showing = false
+        loading = false
+    }
+
+    private fun destroyLoaded() {
         loaded?.destroy()
         loaded = null
     }

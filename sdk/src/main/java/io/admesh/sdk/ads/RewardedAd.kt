@@ -12,9 +12,11 @@ import io.admesh.sdk.mediation.errorOrNull
 class RewardedAd(private val placementId: String) {
     private var loaded: RewardedLoadedAd? = null
     private var listener: RewardedAdListener? = null
+    private var loading = false
+    private var showing = false
 
     val isReady: Boolean
-        get() = loaded != null
+        get() = loaded != null && !showing
 
     val networkName: String?
         get() = loaded?.network?.displayName
@@ -25,8 +27,11 @@ class RewardedAd(private val placementId: String) {
             listener.onAdFailed(AdError.notInitialized())
             return
         }
-        destroy()
+        if (loading) return
+        loading = true
+        destroyLoaded()
         AdMesh.engine.load(placementId, AdFormat.REWARDED) { result ->
+            loading = false
             val ad = result.getOrNull() as? RewardedLoadedAd
             if (ad != null) {
                 loaded = ad
@@ -44,11 +49,16 @@ class RewardedAd(private val placementId: String) {
             current?.onAdShowFailed(AdError.notReady())
             return
         }
+        if (showing) {
+            current.onAdShowFailed(AdError.alreadyShowing())
+            return
+        }
         val placement = AdMesh.placement(placementId)
         if (placement != null && !AdMesh.engine.canShow(placement)) {
             current.onAdShowFailed(AdError(AdError.FREQUENCY_CAPPED, "Placement $placementId is frequency capped"))
             return
         }
+        showing = true
         ad.show(activity, object : RewardShowCallback {
             override fun onShown() {
                 placement?.let { AdMesh.engine.recordShow(it) }
@@ -60,11 +70,13 @@ class RewardedAd(private val placementId: String) {
             }
 
             override fun onClosed() {
+                showing = false
                 MainThread.post { current.onAdClosed() }
                 destroy()
             }
 
             override fun onShowFailed(message: String) {
+                showing = false
                 MainThread.post { current.onAdShowFailed(AdError(AdError.SHOW_FAILED, message, ad.network)) }
             }
 
@@ -75,6 +87,12 @@ class RewardedAd(private val placementId: String) {
     }
 
     fun destroy() {
+        destroyLoaded()
+        showing = false
+        loading = false
+    }
+
+    private fun destroyLoaded() {
         loaded?.destroy()
         loaded = null
     }

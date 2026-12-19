@@ -47,6 +47,8 @@ interface AdNetworkAdapter {
         callback.onBid(BidResult(source.ecpm))
     }
 
+    fun cancelBid(source: AdSource) {}
+
     fun load(
         context: Context,
         format: AdFormat,

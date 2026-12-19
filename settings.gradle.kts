@@ -19,4 +19,5 @@ dependencyResolutionManagement {
 rootProject.name = "admesh"
 include(":sdk")
 include(":adapter-admob")
+include(":adapter-pangle")
 include(":sample")

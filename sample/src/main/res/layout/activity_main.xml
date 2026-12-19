@@ -33,7 +33,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="初始化 SDK（Mock 瀑布流）" />
+            android:text="初始化 SDK（仅 Mock）" />
 
         <Button
             android:id="@+id/btnReward"
