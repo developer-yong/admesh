@@ -1,0 +1,2 @@
+-keep class io.admesh.sdk.adapters.pangle.** { *; }
+-keep class com.bytedance.sdk.openadsdk.** { *; }

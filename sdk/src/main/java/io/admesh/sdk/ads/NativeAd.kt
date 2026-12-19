@@ -13,6 +13,7 @@ import io.admesh.sdk.mediation.errorOrNull
 class NativeAd(private val placementId: String) {
     private var loaded: NativeLoadedAd? = null
     private var listener: NativeAdListener? = null
+    private var loading = false
 
     val isReady: Boolean
         get() = loaded != null
@@ -29,8 +30,11 @@ class NativeAd(private val placementId: String) {
             listener.onAdFailed(AdError.notInitialized())
             return
         }
-        destroy()
+        if (loading) return
+        loading = true
+        destroyLoaded()
         AdMesh.engine.load(placementId, AdFormat.NATIVE) { result ->
+            loading = false
             val ad = result.getOrNull() as? NativeLoadedAd
             if (ad != null) {
                 loaded = ad
@@ -48,9 +52,14 @@ class NativeAd(private val placementId: String) {
             current?.onAdShowFailed(AdError.notReady())
             return
         }
+        val placement = AdMesh.placement(placementId)
+        if (placement != null && !AdMesh.engine.canShow(placement)) {
+            current?.onAdShowFailed(AdError(AdError.FREQUENCY_CAPPED, "Placement $placementId is frequency capped"))
+            return
+        }
         ad.bind(container, object : ShowCallback {
             override fun onShown() {
-                AdMesh.placement(placementId)?.let { AdMesh.engine.recordShow(it) }
+                placement?.let { AdMesh.engine.recordShow(it) }
                 MainThread.post { current?.onAdShown() }
             }
 
@@ -69,6 +78,11 @@ class NativeAd(private val placementId: String) {
     }
 
     fun destroy() {
+        destroyLoaded()
+        loading = false
+    }
+
+    private fun destroyLoaded() {
         loaded?.destroy()
         loaded = null
     }

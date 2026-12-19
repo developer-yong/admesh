@@ -9,11 +9,11 @@ import io.admesh.sdk.AdError
 import io.admesh.sdk.AdFormat
 import io.admesh.sdk.AdMesh
 import io.admesh.sdk.AdMeshConfig
+import io.admesh.sdk.AdMeshInitCallback
 import io.admesh.sdk.AdNetwork
 import io.admesh.sdk.AdSource
 import io.admesh.sdk.Placement
 import io.admesh.sdk.RewardItem
-import io.admesh.sdk.adapter.AdapterRegistry
 import io.admesh.sdk.ads.BannerAd
 import io.admesh.sdk.ads.BannerAdListener
 import io.admesh.sdk.ads.InterstitialAd
@@ -58,6 +58,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun initSdk() {
+        statusText.text = "正在初始化…"
         AdMesh.init(
             application,
             AdMeshConfig(
@@ -72,10 +73,13 @@ class MainActivity : AppCompatActivity() {
                     mockPlacement("native_main", AdFormat.NATIVE),
                 ),
             ),
+            AdMeshInitCallback { result ->
+                val ready = result.readyNetworks.joinToString { it.displayName }.ifBlank { "无" }
+                val failed = result.failedNetworks.entries.joinToString { "${it.key.id}:${it.value}" }.ifBlank { "无" }
+                statusText.text = "已初始化 AdMesh ${AdMesh.version}\n可用网络：$ready\n未就绪：$failed"
+                log("SDK initialized, ready=${result.readyNetworks.map { it.id }}")
+            },
         )
-        val available = AdapterRegistry.availableNetworks().joinToString { it.displayName }
-        statusText.text = "已初始化 AdMesh ${AdMesh.version}\n当前可用网络：$available"
-        log("SDK initialized")
     }
 
     private fun mockPlacement(id: String, format: AdFormat): Placement {
@@ -83,9 +87,6 @@ class MainActivity : AppCompatActivity() {
             id = id,
             format = format,
             sources = listOf(
-                AdSource(AdNetwork.PANGLE, "pangle-demo", ecpm = 12.0),
-                AdSource(AdNetwork.GDT, "gdt-demo", ecpm = 11.0),
-                AdSource(AdNetwork.ADMOB, "ca-app-pub-demo", ecpm = 10.0, bidding = true),
                 AdSource(AdNetwork.MOCK, "mock-$id", ecpm = 1.0),
             ),
         )
@@ -100,6 +101,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 override fun onAdFailed(error: AdError) = log("reward failed: $error")
+                override fun onAdShowFailed(error: AdError) = log("reward show failed: $error")
                 override fun onUserRewarded(reward: RewardItem) = log("reward granted: $reward")
                 override fun onAdClosed() = log("reward closed")
             })
@@ -115,6 +117,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 override fun onAdFailed(error: AdError) = log("interstitial failed: $error")
+                override fun onAdShowFailed(error: AdError) = log("interstitial show failed: $error")
                 override fun onAdClosed() = log("interstitial closed")
             })
         }
@@ -129,6 +132,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 override fun onAdFailed(error: AdError) = log("banner failed: $error")
+                override fun onAdShowFailed(error: AdError) = log("banner show failed: $error")
             })
         }
     }
@@ -142,6 +146,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 override fun onAdFailed(error: AdError) = log("splash failed: $error")
+                override fun onAdShowFailed(error: AdError) = log("splash show failed: $error")
                 override fun onAdClosed() {
                     splashContainer.removeAllViews()
                     log("splash closed")
@@ -162,6 +167,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 override fun onAdFailed(error: AdError) = log("native failed: $error")
+                override fun onAdShowFailed(error: AdError) = log("native show failed: $error")
             })
         }
     }

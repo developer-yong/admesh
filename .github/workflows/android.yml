@@ -14,5 +14,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Unit tests and sample build
-        run: ./gradlew :sdk:testDebugUnitTest :sample:assembleDebug
+      - name: Unit tests and assemble
+        run: ./gradlew :sdk:testDebugUnitTest :adapter-admob:assembleDebug :adapter-pangle:assembleDebug :sample:assembleDebug
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdk-unit-test-report
+          path: sdk/build/reports/tests/testDebugUnitTest

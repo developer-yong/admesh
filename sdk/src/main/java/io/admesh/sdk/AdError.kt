@@ -17,6 +17,7 @@ data class AdError(
         const val SDK_MISSING = 1007
         const val INIT_FAILED = 1008
         const val FREQUENCY_CAPPED = 1009
+        const val ALREADY_SHOWING = 1010
         const val INTERNAL = 1099
 
         fun notInitialized() = AdError(NOT_INITIALIZED, "AdMesh is not initialized")
@@ -24,6 +25,7 @@ data class AdError(
         fun noFill(detail: String) = AdError(NO_FILL, "No fill: $detail")
         fun timeout(network: AdNetwork?) = AdError(TIMEOUT, "Ad request timed out", network)
         fun notReady() = AdError(NOT_READY, "Ad is not ready to show")
+        fun alreadyShowing() = AdError(ALREADY_SHOWING, "Ad is already showing")
         fun sdkMissing(network: AdNetwork) =
             AdError(SDK_MISSING, "${network.displayName} SDK is not on the classpath", network)
     }
