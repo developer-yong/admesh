@@ -1,0 +1,2 @@
+-keep class io.admesh.sdk.** { *; }
+-keep class io.admesh.sdk.adapter.** { *; }

@@ -1,0 +1,30 @@
+# Built artifacts
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+**/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+
+# Secrets and local config
+*.jks
+*.keystore
+google-services.json
+.env
+.env.*
+local.properties
+
+# Kotlin
+.kotlin/
+
+# OS
+Thumbs.db

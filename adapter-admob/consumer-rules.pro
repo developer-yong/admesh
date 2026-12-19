@@ -1,0 +1,1 @@
+-keep class io.admesh.sdk.adapters.admob.** { *; }
